@@ -447,7 +447,7 @@ body: JSON.stringify({ message: msg, tone: effectiveTone, customTone: effectiveT
 signal: _ctrl.signal
 });
 var data = await res.json();
-if (data.error) { setError(data.overloaded ? t.overloadedErr : t.err); } else {
+if (data.error) { if (posthog) posthog.capture('generate_failed', { reason: data.overloaded ? 'overloaded' : 'api_error', tone: effectiveTone, language: language }); setError(data.overloaded ? t.overloadedErr : t.err); } else {
 setVersions(data.versions);
 if (!isExample) {
 usage.count += 1;
@@ -457,7 +457,7 @@ setUsageLeft((FREE_WEEKLY_LIMIT + bonusGen) - usage.count);
 addToHistory({ id: Date.now(), message: msg, tone: effectiveTone, customTone: effectiveTone === 'Custom' ? customTone.trim() : '', language: language, dialectOverride: dialectOverride || '', recipient: effectiveRecipient, versions: data.versions });
 if (effectiveTone === 'Custom' && customTone.trim()) { addCustomToneToRecent(customTone.trim()); }
 }
-} catch (e) { clearTimeout(_tout); setError(e.name === 'AbortError' ? t.err : t.connErr); }
+} catch (e) { clearTimeout(_tout); if (posthog) posthog.capture('generate_failed', { reason: e.name === 'AbortError' ? 'timeout' : 'network_error', tone: effectiveTone, language: language }); setError(e.name === 'AbortError' ? t.err : t.connErr); }
 finally { clearTimeout(_tout); setLoading(false); }
 }
 
